@@ -3,13 +3,14 @@
  */
 function normFilePath(rawPath: string): string {
     const t = rawPath.trim().replace(/\\/g, "/").replace(/^\/+/, "");
-    if(!t) throw new Error("[Expf]: Virtual path cannot be empty.");
+    if(!t) throw new Error("[Expf]: Virtual path cannot be empty");
     return t;
 }
 
 function getName(normalizedPath: string): string {
-    const parts = normalizedPath.split("/");
-    return parts[parts.length - 1];
+    const slash = normalizedPath.lastIndexOf("/");
+    if(slash === -1) throw new Error("[Expf]: Virtual file cannot have an empty name")
+    return normalizedPath.slice(slash + 1)
 }
 
 function getExtension(fileName: string): string {
@@ -18,37 +19,84 @@ function getExtension(fileName: string): string {
     return fileName.slice(dot + 1).toLowerCase();
 }
 
+export class ExpfInterpreter {
+    private archive: ExpfArchive;
+    private threads: Map<string, ExpfThread>;
+
+    constructor(archive: ExpfArchive) {
+        this.archive = archive;
+    }
+
+    run(): void {
+        main: ExpfFile = getMainScript();
+    }
+}
+
+class ExpfThread {
+    readonly name: string;
+}
+
 export class ExpfArchive {
-    private name: string;
-    private virtualFilesystem: Map<string, VirtualExpfFile>;
-    private classpath: Map<string, ExpfScript>;
+    readonly name: string;
+    private mainPath: string;
+    private readonly fs: Map<string, ExpfFile>;
 
     constructor(name: string) {
-        if(!name.trim()) throw new Error("[Expf]: Archive name cannot be empty");
+        this.name = name;
+        mainPath = "";
     }
 
-    getName(): string {
-        return this.name;
+    getMainPath(): string {
+        return mainPath;
     }
 
-    addScript(virtualPath: string, content: Promise<Uint8Array>) {}
+    getFile(path: string): ExpfFile {
+        return fs.get(path);
+    }
 
-    addScript(virtualPath: string, content: string) {}
+    getMainScript(): ExpfFile {
+        if(mainPath == "") throw new Error("No main script set");
+        return fs.get(mainPath);
+    }
 
-    addAsset(virtualPath: string, content: Uint8Array) {}
+    getFiles(): ExpfFile[] {
+        return Array.from(fs.values());
+    }
 
-    addAsset(virtualPath: string, content: Promise<Uint8Array>) {}
+    addMainScript(file: ExpfFile) {
+        mainPath = file.virtualPath;
+        fs.set(file.virtualPath, file);
+    }
+
+    addFile(file: ExpfFile) {
+        fs.set(file.virtualPath, file);
+    }
+
+    addFiles(files: ExpfFile[]) {
+        for(const file of files) addFile(file);
+    }
 }
 
-export class VirtualExpfFile {
-    private virtualPath: string;
-    private name: string;
-    private extension: string;
-    private content: Uint8Array;
-}
+export class ExpfFile {
+    readonly virtualPath: string;
+    readonly name: string;
+    readonly extension: string;
+    readonly content: Uint8Array;
+    readonly isScript: boolean;
 
-export class ExpfScript {
-    private virtualPath: string;
-    private name: string;
-    private content: string;
+    constructor(virtualPath: string, content: Uint8Array) {
+        this.virtualPath = normFilePath(virtualPath);
+        name = getName(this.virtualPath);
+        extension = getExtension(this.virtualPath);
+        this.content = content;
+        isScript = extension === ".expf";
+    }
+
+    setPath(newPath: string): ExpfFile {
+        return new ExpfFile(newPath, content);
+    }
+
+    setContent(newContent: Uint8Array): ExpfFile {
+        return new ExpfFile(virtualPath, newContent);
+    }
 }
